@@ -1,0 +1,8 @@
+{
+  "name": "Money Show",
+  "description": "Platform video pendek vertikal interaktif di mana penonton mendapatkan saldo Rupiah dari menonton iklan dan pengiklan dapat meluncurkan kampanye video.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

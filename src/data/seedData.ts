@@ -1,0 +1,233 @@
+import type { MoneyShowState, VideoAd } from '../types/moneyShow';
+
+export const SAMPLE_VIDEO_PRESETS = [
+  {
+    label: 'Aksi Sinematik (Blazes)',
+    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+  },
+  {
+    label: 'Liburan & Gaya Hidup (Escapes)',
+    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+  },
+  {
+    label: 'Hiburan & Musik (Fun)',
+    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+  },
+  {
+    label: 'Produk Modern (Joy)',
+    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
+  },
+  {
+    label: 'Otomotif & Petualangan (Subaru)',
+    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
+  },
+];
+
+export const TARGET_AUDIENCE_OPTIONS = [
+  'Semua Usia (18–45 Tahun)',
+  'Gen Z & Mahasiswa (18–25 Tahun)',
+  'Pekerja Muda & Profesional (24–35 Tahun)',
+  'Pencinta Kuliner & Lifestyle',
+  'Penggemar Gadget, Game & Teknologi',
+  'Pelaku Bisnis & UMKM',
+];
+
+const now = Date.now();
+
+export const INITIAL_VIDEOS: VideoAd[] = [
+  {
+    id: 'ad-veloce-01',
+    title: 'Headphone Wireless Studio Pro — Diskon Peluncuran 40%',
+    brandName: 'Veloce Audio Indonesia',
+    brandHandle: '@veloce.audio',
+    description:
+      'Nikmati audio lossless 36 jam non-stop dengan Active Noise Cancellation generasi terbaru. Tersedia garansi resmi 2 tahun.',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    ctaLabel: 'Klaim Diskon 40%',
+    ctaUrl: 'https://example.com/veloce-audio',
+    targetAudience: 'Penggemar Gadget, Game & Teknologi',
+    budgetIdr: 450_000,
+    remainingBudgetIdr: 412_500,
+    rewardPerViewIdr: 150,
+    targetViewers: 3_000,
+    viewsCount: 250,
+    likesCount: 1_284,
+    sharesCount: 142,
+    isLiked: false,
+    comments: [
+      {
+        id: 'c-1',
+        author: 'Raka Pratama',
+        text: 'Bass-nya rapi banget pas dicoba di store kemarin, worth it sih diskon segini.',
+        createdAt: now - 1000 * 60 * 42,
+      },
+      {
+        id: 'c-2',
+        author: 'Dinda Larasati',
+        text: 'Saldo langsung masuk +Rp 150 setelah nonton penuh!',
+        createdAt: now - 1000 * 60 * 15,
+      },
+    ],
+    createdAt: now - 1000 * 60 * 60 * 3,
+  },
+  {
+    id: 'ad-karsa-02',
+    title: 'Paket Staycation Resort Bali & Lombok Akhir Pekan',
+    brandName: 'Karsa Travel Club',
+    brandHandle: '@karsatravel',
+    description:
+      'Pesan vila tepi pantai dengan sarapan terapung dan antar-jemput bandara gratis. Kuota promo terbatas bulan ini.',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    ctaLabel: 'Cek Jadwal & Harga',
+    ctaUrl: 'https://example.com/karsa-travel',
+    targetAudience: 'Pekerja Muda & Profesional (24–35 Tahun)',
+    budgetIdr: 600_000,
+    remainingBudgetIdr: 520_000,
+    rewardPerViewIdr: 200,
+    targetViewers: 3_000,
+    viewsCount: 400,
+    likesCount: 2_910,
+    sharesCount: 389,
+    isLiked: false,
+    comments: [
+      {
+        id: 'c-3',
+        author: 'Bima Wijaya',
+        text: 'Kemarin booking Ubud lewat sini beneran dapat free airport transfer.',
+        createdAt: now - 1000 * 60 * 90,
+      },
+    ],
+    createdAt: now - 1000 * 60 * 60 * 6,
+  },
+  {
+    id: 'ad-nexa-03',
+    title: 'Streaming Konser & Film Tanpa Jeda — Coba Gratis 14 Hari',
+    brandName: 'LayarPlus Stream',
+    brandHandle: '@layarplus.id',
+    description:
+      'Tonton ribuan serial Asia, konser live eksklusif, dan dokumenter 4K HDR langsung dari ponsel tanpa iklan jeda.',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+    ctaLabel: 'Aktifkan Trial Gratis',
+    ctaUrl: 'https://example.com/layarplus',
+    targetAudience: 'Gen Z & Mahasiswa (18–25 Tahun)',
+    budgetIdr: 300_000,
+    remainingBudgetIdr: 267_000,
+    rewardPerViewIdr: 150,
+    targetViewers: 2_000,
+    viewsCount: 220,
+    likesCount: 845,
+    sharesCount: 74,
+    isLiked: false,
+    comments: [
+      {
+        id: 'c-4',
+        author: 'Nadia Kusuma',
+        text: 'Kualitas 4K-nya mulus banget di jaringan 4G sekalipun.',
+        createdAt: now - 1000 * 60 * 120,
+      },
+    ],
+    createdAt: now - 1000 * 60 * 60 * 12,
+  },
+  {
+    id: 'ad-senja-04',
+    title: 'Mesin Kopi Espresso Rumahan — Cicilan 0% & Bonus Biji Arabika',
+    brandName: 'Senja Roastery',
+    brandHandle: '@senjaroastery',
+    description:
+      'Seduh latte dan espresso kualitas kafe di dapur sendiri dalam 30 detik. Gratis 500gr biji kopi Arabika Gayo.',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
+    ctaLabel: 'Lihat Katalog Mesin',
+    ctaUrl: 'https://example.com/senja-roastery',
+    targetAudience: 'Pencinta Kuliner & Lifestyle',
+    budgetIdr: 500_000,
+    remainingBudgetIdr: 455_000,
+    rewardPerViewIdr: 250,
+    targetViewers: 2_000,
+    viewsCount: 180,
+    likesCount: 1_540,
+    sharesCount: 205,
+    isLiked: false,
+    comments: [
+      {
+        id: 'c-5',
+        author: 'Taufik Hidayat',
+        text: 'Ini hadiah tontonnya paling gede nih, Rp 250 sekali tonton.',
+        createdAt: now - 1000 * 60 * 180,
+      },
+    ],
+    createdAt: now - 1000 * 60 * 60 * 18,
+  },
+  {
+    id: 'ad-garuda-05',
+    title: 'Uji Ketangguhan SUV Hybrid Terbaru — Jadwalkan Test Drive',
+    brandName: 'Nusantara Motors',
+    brandHandle: '@nusantaramotors',
+    description:
+      'Efisiensi bahan bakar 22 km/liter dengan penggerak AWD cerdas untuk jalanan kota maupun medan berbatu.',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
+    ctaLabel: 'Daftar Test Drive',
+    ctaUrl: 'https://example.com/nusantara-motors',
+    targetAudience: 'Semua Usia (18–45 Tahun)',
+    budgetIdr: 750_000,
+    remainingBudgetIdr: 690_000,
+    rewardPerViewIdr: 200,
+    targetViewers: 3_750,
+    viewsCount: 300,
+    likesCount: 932,
+    sharesCount: 118,
+    isLiked: false,
+    comments: [],
+    createdAt: now - 1000 * 60 * 60 * 24,
+  },
+];
+
+export const INITIAL_STATE: MoneyShowState = {
+  balanceIdr: 9_700,
+  totalEarnedIdr: 9_700,
+  totalWithdrawnIdr: 0,
+  totalVideosWatched: 4,
+  watchStreakCount: 0,
+  claimedVideoIds: [],
+  videos: INITIAL_VIDEOS,
+  earningHistory: [
+    {
+      id: 'earn-seed-4',
+      videoId: 'seed-video-4',
+      videoTitle: 'Promo Cashback QRIS Belanja Harian',
+      brandName: 'SakuPay Indonesia',
+      amountIdr: 250,
+      watchedAt: now - 1000 * 60 * 55,
+    },
+    {
+      id: 'earn-seed-3',
+      videoId: 'seed-video-3',
+      videoTitle: 'Sepatu Lari UltraFoam — Ringan & Responsif',
+      brandName: 'Langkah Athletics',
+      amountIdr: 150,
+      watchedAt: now - 1000 * 60 * 60 * 4,
+    },
+    {
+      id: 'earn-seed-2',
+      videoId: 'seed-video-2',
+      videoTitle: 'Kursus Desain Produk Digital Batch 12',
+      brandName: 'RuangKarya Studio',
+      amountIdr: 300,
+      watchedAt: now - 1000 * 60 * 60 * 19,
+    },
+    {
+      id: 'earn-seed-1',
+      videoId: 'seed-video-1',
+      videoTitle: 'Bonus Pengguna Baru Money Show',
+      brandName: 'Money Show Welcome',
+      amountIdr: 9_000,
+      watchedAt: now - 1000 * 60 * 60 * 48,
+    },
+  ],
+  withdrawHistory: [],
+  profile: {
+    name: 'Aldi Kurniawan',
+    username: '@aldikurnia',
+    role: 'viewer',
+    joinedAt: now - 1000 * 60 * 60 * 24 * 14,
+  },
+};

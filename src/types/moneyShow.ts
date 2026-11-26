@@ -28,8 +28,10 @@ export interface VideoAd {
   viewsCount: number;
   likesCount: number;
   sharesCount: number;
+  commentsCount?: number;
   isLiked: boolean;
   isUserCreated?: boolean;
+  ownerId?: string;
   comments: VideoComment[];
   createdAt: number;
 }
@@ -52,11 +54,26 @@ export interface WithdrawRecord {
   createdAt: number;
 }
 
+export interface ReferralRecord {
+  id: string;
+  referrerId: string;
+  referrerCode: string;
+  referredUserId: string;
+  referredName: string;
+  referrerBonusIdr: number;
+  referredBonusIdr: number;
+  referrerClaimed: boolean;
+  createdAt: number;
+}
+
 export interface UserProfile {
   name: string;
   username: string;
   role: UserRole;
   joinedAt: number;
+  referralCode: string;
+  referredBy: string;
+  referralCount: number;
 }
 
 export interface MoneyShowState {
@@ -69,6 +86,7 @@ export interface MoneyShowState {
   videos: VideoAd[];
   earningHistory: EarningRecord[];
   withdrawHistory: WithdrawRecord[];
+  referrals: ReferralRecord[];
   profile: UserProfile;
 }
 

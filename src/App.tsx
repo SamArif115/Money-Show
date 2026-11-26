@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AdvertiserDashboard } from './components/AdvertiserDashboard';
 import { DesktopSideNav, MobileBottomNav } from './components/BottomNav';
 import { ProfileView } from './components/ProfileView';
@@ -10,6 +10,18 @@ import type { TabId } from './types/moneyShow';
 export default function App() {
   const {
     state,
+    authUser,
+    isCloudSynced,
+    isCloudLoading,
+    isSigningIn,
+    authError,
+    pendingReferralCode,
+    referralBanner,
+    dismissReferralBanner,
+    signInWithGoogle,
+    signOutGoogle,
+    redeemReferralCode,
+    setActiveCommentsAdId,
     claimVideoReward,
     toggleLike,
     addComment,
@@ -22,6 +34,12 @@ export default function App() {
   } = useMoneyShowStore();
 
   const [activeTab, setActiveTab] = useState<TabId>('feed');
+
+  useEffect(() => {
+    if (!referralBanner) return;
+    const timer = window.setTimeout(dismissReferralBanner, 5000);
+    return () => window.clearTimeout(timer);
+  }, [referralBanner, dismissReferralBanner]);
 
   const unclaimedCount = useMemo(
     () =>
@@ -40,12 +58,24 @@ export default function App() {
         activeTab === 'feed' ? 'h-[100dvh] overflow-hidden lg:h-auto lg:overflow-visible' : ''
       }`}
     >
+      {referralBanner && (
+        <div
+          role="status"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl bg-[#0F1E17]/95 border border-[#22FF88]/50 px-4 py-2.5 text-xs font-semibold text-[#22FF88] shadow-xl backdrop-blur-md max-w-[90vw] text-center"
+        >
+          {referralBanner}
+        </div>
+      )}
+
       <DesktopSideNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         balanceIdr={state.balanceIdr}
         role={state.profile.role}
         unclaimedCount={unclaimedCount}
+        isCloudSynced={isCloudSynced}
+        isSigningIn={isSigningIn}
+        onSignInGoogle={signInWithGoogle}
       />
 
       <main className="flex-1 min-w-0">
@@ -60,6 +90,7 @@ export default function App() {
             onAddComment={addComment}
             onShare={incrementShare}
             onNavigateTab={setActiveTab}
+            onActiveVideoChange={setActiveCommentsAdId}
           />
         )}
 
@@ -68,6 +99,9 @@ export default function App() {
             videos={state.videos}
             brandDefaultName={state.profile.name}
             userRole={state.profile.role}
+            isCloudSynced={isCloudSynced}
+            isSigningIn={isSigningIn}
+            onSignInGoogle={signInWithGoogle}
             onCreateCampaign={createCampaign}
             onGoToFeed={() => setActiveTab('feed')}
             onSwitchToAdvertiser={() => switchRole('advertiser')}
@@ -81,6 +115,9 @@ export default function App() {
             totalWithdrawnIdr={state.totalWithdrawnIdr}
             earningHistory={state.earningHistory}
             withdrawHistory={state.withdrawHistory}
+            isCloudSynced={isCloudSynced}
+            isSigningIn={isSigningIn}
+            onSignInGoogle={signInWithGoogle}
             onWithdraw={submitWithdraw}
             onGoToFeed={() => setActiveTab('feed')}
           />
@@ -94,6 +131,16 @@ export default function App() {
             totalVideosWatched={state.totalVideosWatched}
             userCampaignsCount={userCampaignsCount}
             withdrawCount={state.withdrawHistory.length}
+            referrals={state.referrals}
+            pendingReferralCode={pendingReferralCode}
+            isCloudSynced={isCloudSynced}
+            isCloudLoading={isCloudLoading}
+            isSigningIn={isSigningIn}
+            authEmail={authUser?.email ?? null}
+            authError={authError}
+            onSignInGoogle={signInWithGoogle}
+            onSignOutGoogle={signOutGoogle}
+            onRedeemReferral={redeemReferralCode}
             onSwitchRole={switchRole}
             onUpdateProfile={updateProfileInfo}
             onNavigateTab={setActiveTab}

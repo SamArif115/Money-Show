@@ -1,0 +1,523 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun pengguna Money Show beserta saldo dompet, peran aktif, dan statistik tontonan pribadi.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID autentikasi Firebase milik pemilik akun."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Nama tampilan pengguna."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^@[a-zA-Z0-9_.]+$",
+          "description": "Username unik pengguna diawali @."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["viewer", "advertiser"],
+          "description": "Peran aktif pengguna di aplikasi."
+        },
+        "balanceIdr": {
+          "type": "integer",
+          "description": "Saldo Rupiah aktif yang tersedia untuk ditarik."
+        },
+        "totalEarnedIdr": {
+          "type": "integer",
+          "description": "Total akumulasi penghasilan sepanjang waktu."
+        },
+        "totalWithdrawnIdr": {
+          "type": "integer",
+          "description": "Total akumulasi dana yang telah ditarik."
+        },
+        "totalVideosWatched": {
+          "type": "integer",
+          "description": "Jumlah video iklan yang berhasil ditonton penuh."
+        },
+        "watchStreakCount": {
+          "type": "integer",
+          "description": "Penghitung tontonan berturut-turut untuk verifikasi anti-bot."
+        },
+        "lastClaimedVideoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID video iklan terakhir yang diklaim untuk validasi atomik."
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Kode referral unik milik pengguna untuk tautan undangan."
+        },
+        "referredBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pengundang jika pengguna mendaftar melalui referral, atau 'none'."
+        },
+        "referralCount": {
+          "type": "integer",
+          "description": "Jumlah teman yang berhasil diundang melalui link referral."
+        },
+        "lastClaimedReferralId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID referral terakhir yang diklaim bonusnya oleh pengundang."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan akun (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "username",
+        "role",
+        "balanceIdr",
+        "totalEarnedIdr",
+        "totalWithdrawnIdr",
+        "totalVideosWatched",
+        "watchStreakCount",
+        "lastClaimedVideoId",
+        "referralCode",
+        "referredBy",
+        "referralCount",
+        "lastClaimedReferralId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoClaim": {
+      "title": "VideoClaim",
+      "description": "Rekam klaim hadiah per video iklan agar setiap pengguna hanya dapat mengklaim satu kali.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountIdr": {
+          "type": "integer"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "videoId", "amountIdr", "claimedAt"]
+    },
+    "EarningRecord": {
+      "title": "EarningRecord",
+      "description": "Catatan riwayat penghasilan dari menonton iklan video.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "videoTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "amountIdr": {
+          "type": "integer"
+        },
+        "watchedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "videoId", "videoTitle", "brandName", "amountIdr", "watchedAt"]
+    },
+    "WithdrawRecord": {
+      "title": "WithdrawRecord",
+      "description": "Catatan penarikan saldo ke E-Wallet (PII nomor rekening terisolasi per pemilik akun).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["DANA", "OVO", "GoPay"]
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16,
+          "pattern": "^[0-9]+$"
+        },
+        "amountIdr": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Berhasil"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "provider", "accountNumber", "amountIdr", "status", "createdAt"]
+    },
+    "VideoAd": {
+      "title": "VideoAd",
+      "description": "Kampanye video iklan yang tampil di feed Beranda Money Show.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "brandHandle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^@[a-zA-Z0-9_.]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://.+"
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "ctaUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://.+"
+        },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "budgetIdr": {
+          "type": "integer"
+        },
+        "remainingBudgetIdr": {
+          "type": "integer"
+        },
+        "rewardPerViewIdr": {
+          "type": "integer"
+        },
+        "targetViewers": {
+          "type": "integer"
+        },
+        "viewsCount": {
+          "type": "integer"
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "sharesCount": {
+          "type": "integer"
+        },
+        "commentsCount": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused"]
+        },
+        "isSeed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "brandName",
+        "brandHandle",
+        "description",
+        "videoUrl",
+        "ctaLabel",
+        "ctaUrl",
+        "targetAudience",
+        "budgetIdr",
+        "remainingBudgetIdr",
+        "rewardPerViewIdr",
+        "targetViewers",
+        "viewsCount",
+        "likesCount",
+        "sharesCount",
+        "commentsCount",
+        "status",
+        "isSeed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdLike": {
+      "title": "AdLike",
+      "description": "Penanda suka (like) unik per pengguna pada sebuah iklan video.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "adId", "createdAt"]
+    },
+    "AdComment": {
+      "title": "AdComment",
+      "description": "Komentar penonton pada sebuah iklan video.",
+      "type": "object",
+      "properties": {
+        "adId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["adId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Pemetaan kode referral unik ke pemilik akun tanpa mengekspos PII.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "ownerId", "ownerName", "createdAt"]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Catatan undangan teman yang berhasil dan status klaim bonus pengundang.",
+      "type": "object",
+      "properties": {
+        "referralId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referrerCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "referredUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referredName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "referrerBonusIdr": {
+          "type": "integer"
+        },
+        "referredBonusIdr": {
+          "type": "integer"
+        },
+        "referrerClaimed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "referralId",
+        "referrerId",
+        "referrerCode",
+        "referredUserId",
+        "referredName",
+        "referrerBonusIdr",
+        "referredBonusIdr",
+        "referrerClaimed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Dokumen akun dan saldo dompet pribadi milik pengguna."
+    },
+    "/users/{userId}/claims/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoClaim" },
+      "description": "Subkoleksi klaim hadiah video per pengguna untuk mencegah klaim ganda."
+    },
+    "/users/{userId}/earnings/{earningId}": {
+      "schema": { "$ref": "#/entities/EarningRecord" },
+      "description": "Riwayat pemasukan dari menonton video iklan."
+    },
+    "/users/{userId}/withdrawals/{withdrawId}": {
+      "schema": { "$ref": "#/entities/WithdrawRecord" },
+      "description": "Riwayat penarikan saldo ke E-Wallet milik pengguna."
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/VideoAd" },
+      "description": "Koleksi kampanye video iklan aktif di Beranda Money Show."
+    },
+    "/ads/{adId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/AdLike" },
+      "description": "Subkoleksi penanda suka per pengguna pada iklan."
+    },
+    "/ads/{adId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/AdComment" },
+      "description": "Subkoleksi komentar penonton pada iklan."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Direktori kode referral unik untuk mencari pengundang berdasarkan tautan undangan."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Catatan pelacakan referral dan klaim bonus saldo antara pengundang dan teman."
+    }
+  }
+}

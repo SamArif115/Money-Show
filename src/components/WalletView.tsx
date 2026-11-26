@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coins, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Cloud, Coins, LogIn, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { EarningRecord, EWalletProvider, WithdrawRecord } from '../types/moneyShow';
 import { formatDateTime, formatRupiah } from '../utils/format';
@@ -9,6 +9,9 @@ interface WalletViewProps {
   totalWithdrawnIdr: number;
   earningHistory: EarningRecord[];
   withdrawHistory: WithdrawRecord[];
+  isCloudSynced: boolean;
+  isSigningIn: boolean;
+  onSignInGoogle: () => void;
   onWithdraw: (
     provider: EWalletProvider,
     accountNumber: string,
@@ -37,6 +40,9 @@ export function WalletView({
   totalWithdrawnIdr,
   earningHistory,
   withdrawHistory,
+  isCloudSynced,
+  isSigningIn,
+  onSignInGoogle,
   onWithdraw,
   onGoToFeed,
 }: WalletViewProps) {
@@ -94,13 +100,31 @@ export function WalletView({
 
   return (
     <div className="min-h-[100dvh] pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-12 px-4 sm:px-6 lg:px-10 pt-6 max-w-6xl mx-auto space-y-8">
-      <header className="border-b border-white/10 pb-5">
-        <p className="text-xs font-semibold text-[#22FF88]">
-          Dompet &amp; Penarikan
-        </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">
-          Saldo Penghasilan Anda
-        </h1>
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-white/10 pb-5">
+        <div>
+          <p className="text-xs font-semibold text-[#22FF88]">
+            Dompet &amp; Penarikan
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">
+            Saldo Penghasilan Anda
+          </h1>
+        </div>
+        {isCloudSynced ? (
+          <div className="inline-flex items-center gap-2 rounded-xl bg-[#0F1E17] border border-[#22FF88]/30 px-3.5 py-2 text-xs font-medium text-[#22FF88] self-start sm:self-auto">
+            <Cloud size={15} />
+            <span>Tersinkronisasi Cloud</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onSignInGoogle}
+            disabled={isSigningIn}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-[#F5C451]/40 text-xs font-semibold text-[#F5C451] flex items-center gap-2 self-start sm:self-auto transition-colors disabled:opacity-55"
+          >
+            <LogIn size={15} />
+            <span>{isSigningIn ? 'Menghubungkan...' : 'Masuk Google untuk Simpan ke Cloud'}</span>
+          </button>
+        )}
       </header>
 
       {/* Top Balance Summary Grid */}
@@ -222,8 +246,8 @@ export function WalletView({
               type="tel"
               inputMode="numeric"
               required
-              minLength={9}
-              maxLength={15}
+              minLength={8}
+              maxLength={16}
               value={accountNumber}
               onChange={(e) => setAccountNumber(e.target.value.replace(/[^0-9]/g, ''))}
               placeholder="08xxxxxxxxxx"

@@ -1,0 +1,641 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidReferralCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 24 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'name',
+          'username',
+          'role',
+          'balanceIdr',
+          'totalEarnedIdr',
+          'totalWithdrawnIdr',
+          'totalVideosWatched',
+          'watchStreakCount',
+          'lastClaimedVideoId',
+          'referralCode',
+          'referredBy',
+          'referralCount',
+          'lastClaimedReferralId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'name',
+          'username',
+          'role',
+          'balanceIdr',
+          'totalEarnedIdr',
+          'totalWithdrawnIdr',
+          'totalVideosWatched',
+          'watchStreakCount',
+          'lastClaimedVideoId',
+          'referralCode',
+          'referredBy',
+          'referralCount',
+          'lastClaimedReferralId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
+        data.username.matches('^@[a-zA-Z0-9_.]+$') &&
+        data.role is string && data.role in ['viewer', 'advertiser'] &&
+        data.balanceIdr is int && data.balanceIdr >= 0 &&
+        data.totalEarnedIdr is int && data.totalEarnedIdr >= 0 &&
+        data.totalWithdrawnIdr is int && data.totalWithdrawnIdr >= 0 &&
+        data.totalVideosWatched is int && data.totalVideosWatched >= 0 &&
+        data.watchStreakCount is int && data.watchStreakCount >= 0 &&
+        data.lastClaimedVideoId is string && isValidId(data.lastClaimedVideoId) &&
+        isValidReferralCode(data.referralCode) &&
+        data.referredBy is string && isValidId(data.referredBy) &&
+        data.referralCount is int && data.referralCount >= 0 &&
+        data.lastClaimedReferralId is string && isValidId(data.lastClaimedReferralId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVideoClaim(data, userId, videoId) {
+      return data.keys().hasAll(['userId', 'videoId', 'amountIdr', 'claimedAt']) &&
+        data.keys().hasOnly(['userId', 'videoId', 'amountIdr', 'claimedAt']) &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.videoId is string && isValidId(data.videoId) && data.videoId == videoId &&
+        data.amountIdr is int && data.amountIdr >= 50 && data.amountIdr <= 1000 &&
+        data.claimedAt is timestamp;
+    }
+
+    function isValidEarningRecord(data, userId) {
+      return data.keys().hasAll(['userId', 'videoId', 'videoTitle', 'brandName', 'amountIdr', 'watchedAt']) &&
+        data.keys().hasOnly(['userId', 'videoId', 'videoTitle', 'brandName', 'amountIdr', 'watchedAt']) &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.videoId is string && isValidId(data.videoId) &&
+        data.videoTitle is string && data.videoTitle.size() >= 1 && data.videoTitle.size() <= 160 &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80 &&
+        data.amountIdr is int && data.amountIdr >= 50 && data.amountIdr <= 1000 &&
+        data.watchedAt is timestamp;
+    }
+
+    function isValidWithdrawRecord(data, userId) {
+      return data.keys().hasAll(['userId', 'provider', 'accountNumber', 'amountIdr', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'provider', 'accountNumber', 'amountIdr', 'status', 'createdAt']) &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.provider is string && data.provider in ['DANA', 'OVO', 'GoPay'] &&
+        data.accountNumber is string && data.accountNumber.size() >= 8 && data.accountNumber.size() <= 16 &&
+        data.accountNumber.matches('^[0-9]+$') &&
+        data.amountIdr is int && data.amountIdr >= 10000 &&
+        data.status is string && data.status == 'Berhasil' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVideoAd(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'brandName',
+          'brandHandle',
+          'description',
+          'videoUrl',
+          'ctaLabel',
+          'ctaUrl',
+          'targetAudience',
+          'budgetIdr',
+          'remainingBudgetIdr',
+          'rewardPerViewIdr',
+          'targetViewers',
+          'viewsCount',
+          'likesCount',
+          'sharesCount',
+          'commentsCount',
+          'status',
+          'isSeed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'brandName',
+          'brandHandle',
+          'description',
+          'videoUrl',
+          'ctaLabel',
+          'ctaUrl',
+          'targetAudience',
+          'budgetIdr',
+          'remainingBudgetIdr',
+          'rewardPerViewIdr',
+          'targetViewers',
+          'viewsCount',
+          'likesCount',
+          'sharesCount',
+          'commentsCount',
+          'status',
+          'isSeed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 160 &&
+        data.brandName is string && data.brandName.size() >= 2 && data.brandName.size() <= 80 &&
+        data.brandHandle is string && data.brandHandle.size() >= 2 && data.brandHandle.size() <= 40 &&
+        data.brandHandle.matches('^@[a-zA-Z0-9_.]+$') &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        data.videoUrl is string && data.videoUrl.size() >= 8 && data.videoUrl.size() <= 500 &&
+        data.videoUrl.matches('^https?://.+') &&
+        data.ctaLabel is string && data.ctaLabel.size() >= 2 && data.ctaLabel.size() <= 60 &&
+        data.ctaUrl is string && data.ctaUrl.size() >= 8 && data.ctaUrl.size() <= 500 &&
+        data.ctaUrl.matches('^https?://.+') &&
+        data.targetAudience is string && data.targetAudience.size() >= 2 && data.targetAudience.size() <= 100 &&
+        data.budgetIdr is int && data.budgetIdr >= 15000 &&
+        data.remainingBudgetIdr is int && data.remainingBudgetIdr >= 0 && data.remainingBudgetIdr <= data.budgetIdr &&
+        data.rewardPerViewIdr is int && data.rewardPerViewIdr >= 50 && data.rewardPerViewIdr <= 1000 &&
+        data.targetViewers is int && data.targetViewers >= 1 &&
+        data.viewsCount is int && data.viewsCount >= 0 &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.sharesCount is int && data.sharesCount >= 0 &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        data.status is string && data.status in ['active', 'paused'] &&
+        data.isSeed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdLike(data, adId, userId) {
+      return data.keys().hasAll(['userId', 'adId', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'adId', 'createdAt']) &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.adId is string && isValidId(data.adId) && data.adId == adId &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdComment(data, adId) {
+      return data.keys().hasAll(['adId', 'authorId', 'authorName', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['adId', 'authorId', 'authorName', 'text', 'createdAt']) &&
+        data.adId is string && isValidId(data.adId) && data.adId == adId &&
+        data.authorId is string && isValidId(data.authorId) && data.authorId == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReferralCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'ownerId', 'ownerName', 'createdAt']) &&
+        data.keys().hasOnly(['code', 'ownerId', 'ownerName', 'createdAt']) &&
+        isValidReferralCode(data.code) && data.code == code &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReferralRecord(data, referralId) {
+      return data.keys().hasAll([
+          'referralId',
+          'referrerId',
+          'referrerCode',
+          'referredUserId',
+          'referredName',
+          'referrerBonusIdr',
+          'referredBonusIdr',
+          'referrerClaimed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referralId',
+          'referrerId',
+          'referrerCode',
+          'referredUserId',
+          'referredName',
+          'referrerBonusIdr',
+          'referredBonusIdr',
+          'referrerClaimed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.referralId is string && isValidId(data.referralId) && data.referralId == referralId &&
+        data.referrerId is string && isValidId(data.referrerId) &&
+        isValidReferralCode(data.referrerCode) &&
+        data.referredUserId is string && isValidId(data.referredUserId) && data.referredUserId == referralId &&
+        data.referrerId != data.referredUserId &&
+        data.referredName is string && data.referredName.size() >= 1 && data.referredName.size() <= 80 &&
+        data.referrerBonusIdr is int && data.referrerBonusIdr == 2000 &&
+        data.referredBonusIdr is int && data.referredBonusIdr == 1500 &&
+        data.referrerClaimed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Connection Health Check Document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // 5. User Accounts & Private Wallet Subcollections
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().balanceIdr <= 25000 &&
+        incoming().totalEarnedIdr <= 25000 &&
+        incoming().totalWithdrawnIdr == 0 &&
+        incoming().lastClaimedVideoId == 'none' &&
+        incoming().referredBy == 'none' &&
+        incoming().referralCount == 0 &&
+        incoming().lastClaimedReferralId == 'none' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Backfill Referral Fields for Existing Accounts
+          (
+            !('referralCode' in existing()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'referralCode',
+              'referredBy',
+              'referralCount',
+              'lastClaimedReferralId',
+              'updatedAt'
+            ]) &&
+            incoming().referredBy == 'none' &&
+            incoming().referralCount == 0 &&
+            incoming().lastClaimedReferralId == 'none'
+          ) ||
+          // Action: Update Profile Info
+          (
+            'referralCode' in existing() &&
+            incoming().referralCode == existing().referralCode &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'username', 'updatedAt'])
+          ) ||
+          // Action: Switch Active Role
+          (
+            'referralCode' in existing() &&
+            incoming().referralCode == existing().referralCode &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+          ) ||
+          // Action: Claim Video Watch Reward (Atomic with Claim + Ad View)
+          (
+            'referralCode' in existing() &&
+            incoming().referralCode == existing().referralCode &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'balanceIdr',
+              'totalEarnedIdr',
+              'totalVideosWatched',
+              'watchStreakCount',
+              'lastClaimedVideoId',
+              'updatedAt'
+            ]) &&
+            incoming().lastClaimedVideoId != 'none' &&
+            exists(/databases/$(database)/documents/ads/$(incoming().lastClaimedVideoId)) &&
+            !exists(/databases/$(database)/documents/users/$(userId)/claims/$(incoming().lastClaimedVideoId)) &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/claims/$(incoming().lastClaimedVideoId)) &&
+            (incoming().balanceIdr - existing().balanceIdr) ==
+              get(/databases/$(database)/documents/ads/$(incoming().lastClaimedVideoId)).data.rewardPerViewIdr &&
+            (incoming().totalEarnedIdr - existing().totalEarnedIdr) == (incoming().balanceIdr - existing().balanceIdr) &&
+            incoming().totalVideosWatched == existing().totalVideosWatched + 1
+          ) ||
+          // Action: E-Wallet Withdrawal Deduction
+          (
+            'referralCode' in existing() &&
+            incoming().referralCode == existing().referralCode &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'balanceIdr',
+              'totalWithdrawnIdr',
+              'updatedAt'
+            ]) &&
+            (existing().balanceIdr - incoming().balanceIdr) >= 10000 &&
+            (incoming().totalWithdrawnIdr - existing().totalWithdrawnIdr) == (existing().balanceIdr - incoming().balanceIdr)
+          ) ||
+          // Action: Redeem Friend Referral Invite Bonus (+Rp 1.500 once)
+          (
+            'referralCode' in existing() &&
+            incoming().referralCode == existing().referralCode &&
+            existing().referredBy == 'none' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'balanceIdr',
+              'totalEarnedIdr',
+              'referredBy',
+              'updatedAt'
+            ]) &&
+            incoming().referredBy != 'none' &&
+            incoming().referredBy != userId &&
+            !exists(/databases/$(database)/documents/referrals/$(userId)) &&
+            existsAfter(/databases/$(database)/documents/referrals/$(userId)) &&
+            getAfter(/databases/$(database)/documents/referrals/$(userId)).data.referrerId == incoming().referredBy &&
+            (incoming().balanceIdr - existing().balanceIdr) == 1500 &&
+            (incoming().totalEarnedIdr - existing().totalEarnedIdr) == 1500
+          ) ||
+          // Action: Referrer Claims Pending Friend Invite Bonus (+Rp 2.000)
+          (
+            'referralCode' in existing() &&
+            incoming().referralCode == existing().referralCode &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'balanceIdr',
+              'totalEarnedIdr',
+              'referralCount',
+              'lastClaimedReferralId',
+              'updatedAt'
+            ]) &&
+            incoming().lastClaimedReferralId != 'none' &&
+            exists(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)) &&
+            get(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.referrerId == userId &&
+            get(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.referrerClaimed == false &&
+            getAfter(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.referrerClaimed == true &&
+            (incoming().balanceIdr - existing().balanceIdr) ==
+              get(/databases/$(database)/documents/referrals/$(incoming().lastClaimedReferralId)).data.referrerBonusIdr &&
+            (incoming().totalEarnedIdr - existing().totalEarnedIdr) == (incoming().balanceIdr - existing().balanceIdr) &&
+            incoming().referralCount == existing().referralCount + 1
+          )
+        );
+
+      allow delete: if false;
+
+      match /claims/{videoId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(videoId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(videoId) &&
+          isOwner(userId) &&
+          isValidVideoClaim(incoming(), userId, videoId) &&
+          incoming().claimedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          exists(/databases/$(database)/documents/ads/$(videoId)) &&
+          incoming().amountIdr == get(/databases/$(database)/documents/ads/$(videoId)).data.rewardPerViewIdr;
+
+        allow update, delete: if false;
+      }
+
+      match /earnings/{earningId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(earningId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(earningId) &&
+          isOwner(userId) &&
+          isValidEarningRecord(incoming(), userId) &&
+          incoming().watchedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          exists(/databases/$(database)/documents/ads/$(incoming().videoId)) &&
+          incoming().amountIdr == get(/databases/$(database)/documents/ads/$(incoming().videoId)).data.rewardPerViewIdr;
+
+        allow update, delete: if false;
+      }
+
+      match /withdrawals/{withdrawId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(withdrawId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(withdrawId) &&
+          isOwner(userId) &&
+          isValidWithdrawRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.balanceIdr ==
+            get(/databases/$(database)/documents/users/$(userId)).data.balanceIdr - incoming().amountIdr;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 6. Referral Code Lookup & Referral Tracking
+    match /referralCodes/{code} {
+      allow get: if isSignedIn() && isValidReferralCode(code);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidReferralCode(code) &&
+        isValidReferralCodeDoc(incoming(), code) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update, delete: if false;
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isSignedIn() && isValidId(referralId) && (
+        existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        existing().referrerId == request.auth.uid || existing().referredUserId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(referralId) &&
+        referralId == request.auth.uid &&
+        isValidReferralRecord(incoming(), referralId) &&
+        incoming().referrerClaimed == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        exists(/databases/$(database)/documents/referralCodes/$(incoming().referrerCode)) &&
+        get(/databases/$(database)/documents/referralCodes/$(incoming().referrerCode)).data.ownerId == incoming().referrerId &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.referredBy == incoming().referrerId;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(referralId) &&
+        isValidReferralRecord(incoming(), referralId) &&
+        existing().referrerId == request.auth.uid &&
+        existing().referrerClaimed == false &&
+        incoming().referrerClaimed == true &&
+        incoming().referralId == existing().referralId &&
+        incoming().referrerId == existing().referrerId &&
+        incoming().referrerCode == existing().referrerCode &&
+        incoming().referredUserId == existing().referredUserId &&
+        incoming().referredName == existing().referredName &&
+        incoming().referrerBonusIdr == existing().referrerBonusIdr &&
+        incoming().referredBonusIdr == existing().referredBonusIdr &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['referrerClaimed', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 7. Video Ad Campaigns & Interaction Subcollections
+    match /ads/{adId} {
+      allow get: if isSignedIn() && isValidId(adId) && (
+        existing().status == 'active' || existing().ownerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        existing().status == 'active' || existing().ownerId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(adId) &&
+        isValidVideoAd(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().isSeed == true ||
+          (
+            incoming().viewsCount == 0 &&
+            incoming().likesCount == 0 &&
+            incoming().sharesCount == 0 &&
+            incoming().commentsCount == 0
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(adId) &&
+        isValidVideoAd(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Advertiser Owner Edits Own Campaign Metadata
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'description',
+              'ctaLabel',
+              'ctaUrl',
+              'status',
+              'updatedAt'
+            ])
+          ) ||
+          // Action: Viewer Completes Watch & Claims Reward Atomically
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'viewsCount',
+              'remainingBudgetIdr',
+              'updatedAt'
+            ]) &&
+            incoming().viewsCount == existing().viewsCount + 1 &&
+            incoming().remainingBudgetIdr <= existing().remainingBudgetIdr &&
+            !exists(/databases/$(database)/documents/users/$(request.auth.uid)/claims/$(adId)) &&
+            existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/claims/$(adId))
+          ) ||
+          // Action: Viewer Likes Ad Atomically
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            incoming().likesCount == existing().likesCount + 1 &&
+            !exists(/databases/$(database)/documents/ads/$(adId)/likes/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/ads/$(adId)/likes/$(request.auth.uid))
+          ) ||
+          // Action: Viewer Unlikes Ad Atomically
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            incoming().likesCount == existing().likesCount - 1 &&
+            incoming().likesCount >= 0 &&
+            exists(/databases/$(database)/documents/ads/$(adId)/likes/$(request.auth.uid)) &&
+            !existsAfter(/databases/$(database)/documents/ads/$(adId)/likes/$(request.auth.uid))
+          ) ||
+          // Action: Viewer Increments Share Count
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['sharesCount', 'updatedAt']) &&
+            incoming().sharesCount == existing().sharesCount + 1
+          ) ||
+          // Action: Viewer Increments Comment Count
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+            incoming().commentsCount == existing().commentsCount + 1
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(adId) &&
+        existing().ownerId == request.auth.uid;
+
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(adId) && isValidId(userId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(adId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          isValidAdLike(incoming(), adId, userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/ads/$(adId)) &&
+          getAfter(/databases/$(database)/documents/ads/$(adId)).data.likesCount ==
+            get(/databases/$(database)/documents/ads/$(adId)).data.likesCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(adId) &&
+          isValidId(userId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/ads/$(adId)) &&
+          getAfter(/databases/$(database)/documents/ads/$(adId)).data.likesCount ==
+            get(/databases/$(database)/documents/ads/$(adId)).data.likesCount - 1;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(adId) && isValidId(commentId) &&
+          exists(/databases/$(database)/documents/ads/$(adId));
+        allow list: if isSignedIn() && existing().adId == adId;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(adId) &&
+          isValidId(commentId) &&
+          isValidAdComment(incoming(), adId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/ads/$(adId)) &&
+          getAfter(/databases/$(database)/documents/ads/$(adId)).data.commentsCount ==
+            get(/databases/$(database)/documents/ads/$(adId)).data.commentsCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(adId) &&
+          isValidId(commentId) &&
+          existing().authorId == request.auth.uid;
+      }
+    }
+  }
+}

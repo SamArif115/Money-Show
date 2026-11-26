@@ -33,6 +33,7 @@ interface VideoFeedProps {
   onAddComment: (videoId: string, text: string) => void;
   onShare: (videoId: string) => void;
   onNavigateTab: (tab: TabId) => void;
+  onActiveVideoChange?: (videoId: string | null) => void;
 }
 
 const REWARD_DURATION_MS = 7_000;
@@ -372,7 +373,11 @@ function VideoSlide({
             <MessageCircle size={21} />
           </span>
           <span className="font-mono text-[11px] font-semibold text-white tabular-nums drop-shadow">
-            {formatCompactCount(video.comments.length)}
+            {formatCompactCount(
+              typeof video.commentsCount === 'number'
+                ? Math.max(video.commentsCount, video.comments.length)
+                : video.comments.length
+            )}
           </span>
         </button>
 
@@ -465,6 +470,7 @@ export function VideoFeed({
   onAddComment,
   onShare,
   onNavigateTab,
+  onActiveVideoChange,
 }: VideoFeedProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -503,6 +509,10 @@ export function VideoFeed({
 
   const activeVideo = videos[activeIndex] || videos[0];
   const commentsVideo = videos.find((v) => v.id === commentsVideoId) || null;
+
+  useEffect(() => {
+    onActiveVideoChange?.(commentsVideoId || activeVideo?.id || null);
+  }, [activeVideo?.id, commentsVideoId, onActiveVideoChange]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -815,7 +825,7 @@ export function VideoFeed({
             <div className="rounded-2xl bg-[#12141B] border border-white/10 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-zinc-300">
-                  Komentar ({activeVideo.comments.length})
+                  Komentar ({Math.max(activeVideo.commentsCount ?? 0, activeVideo.comments.length)})
                 </h3>
               </div>
               <div className="space-y-2.5 max-h-40 overflow-y-auto no-scrollbar">
@@ -841,6 +851,7 @@ export function VideoFeed({
               >
                 <input
                   type="text"
+                  maxLength={400}
                   value={commentInput}
                   onChange={(e) => setCommentInput(e.target.value)}
                   placeholder="Tulis komentar..."
@@ -981,7 +992,7 @@ export function VideoFeed({
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div>
                 <h3 className="font-display text-base font-bold text-white">
-                  Komentar ({commentsVideo.comments.length})
+                  Komentar ({Math.max(commentsVideo.commentsCount ?? 0, commentsVideo.comments.length)})
                 </h3>
                 <p className="text-xs text-zinc-400 truncate max-w-[260px]">
                   {commentsVideo.brandName}
@@ -1021,6 +1032,7 @@ export function VideoFeed({
             >
               <input
                 type="text"
+                maxLength={400}
                 value={commentInput}
                 onChange={(e) => setCommentInput(e.target.value)}
                 placeholder="Tulis komentar Anda..."

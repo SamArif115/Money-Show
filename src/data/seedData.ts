@@ -224,10 +224,14 @@ export const INITIAL_STATE: MoneyShowState = {
     },
   ],
   withdrawHistory: [],
+  referrals: [],
   profile: {
     name: 'Aldi Kurniawan',
     username: '@aldikurnia',
     role: 'viewer',
     joinedAt: now - 1000 * 60 * 60 * 24 * 14,
+    referralCode: 'MS-ALDI88',
+    referredBy: 'none',
+    referralCount: 0,
   },
 };

@@ -1,4 +1,4 @@
-import { Clapperboard, Megaphone, User, Wallet } from 'lucide-react';
+import { Clapperboard, Cloud, LogIn, Megaphone, User, Wallet } from 'lucide-react';
 import type { TabId, UserRole } from '../types/moneyShow';
 import { formatRupiah } from '../utils/format';
 
@@ -8,6 +8,9 @@ interface NavProps {
   balanceIdr: number;
   role: UserRole;
   unclaimedCount: number;
+  isCloudSynced?: boolean;
+  isSigningIn?: boolean;
+  onSignInGoogle?: () => void;
 }
 
 const NAV_ITEMS: {
@@ -67,6 +70,9 @@ export function DesktopSideNav({
   balanceIdr,
   role,
   unclaimedCount,
+  isCloudSynced,
+  isSigningIn,
+  onSignInGoogle,
 }: NavProps) {
   return (
     <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r border-white/10 bg-[#0A0B0E] px-5 py-6 justify-between">
@@ -118,7 +124,24 @@ export function DesktopSideNav({
         </nav>
       </div>
 
-      <div className="space-y-4 pt-6 border-t border-white/10">
+      <div className="space-y-3 pt-6 border-t border-white/10">
+        {!isCloudSynced && onSignInGoogle ? (
+          <button
+            type="button"
+            onClick={onSignInGoogle}
+            disabled={isSigningIn}
+            className="w-full min-h-[44px] rounded-xl bg-white/5 hover:bg-white/10 border border-[#F5C451]/35 px-3.5 text-xs font-semibold text-[#F5C451] flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+          >
+            <LogIn size={15} />
+            <span>{isSigningIn ? 'Menghubungkan...' : 'Masuk Google (Cloud)'}</span>
+          </button>
+        ) : isCloudSynced ? (
+          <div className="rounded-xl bg-[#0F1E17] border border-[#22FF88]/30 px-3.5 py-2.5 flex items-center gap-2 text-xs text-[#22FF88]">
+            <Cloud size={15} className="shrink-0" />
+            <span className="font-medium truncate">Sinkronisasi Cloud Aktif</span>
+          </div>
+        ) : null}
+
         <div className="rounded-2xl bg-[#13151C] border border-white/10 p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Saldo Tersedia</span>

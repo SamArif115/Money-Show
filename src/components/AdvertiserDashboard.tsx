@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, CheckCircle2, Film, Megaphone, PlayCircle, Users } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Cloud, Film, LogIn, Megaphone, PlayCircle, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SAMPLE_VIDEO_PRESETS, TARGET_AUDIENCE_OPTIONS } from '../data/seedData';
 import type { CreateCampaignInput, UserRole, VideoAd } from '../types/moneyShow';
@@ -8,6 +8,9 @@ interface AdvertiserDashboardProps {
   videos: VideoAd[];
   brandDefaultName: string;
   userRole: UserRole;
+  isCloudSynced: boolean;
+  isSigningIn: boolean;
+  onSignInGoogle: () => void;
   onCreateCampaign: (input: CreateCampaignInput) => VideoAd;
   onGoToFeed: () => void;
   onSwitchToAdvertiser: () => void;
@@ -20,6 +23,9 @@ export function AdvertiserDashboard({
   videos,
   brandDefaultName,
   userRole,
+  isCloudSynced,
+  isSigningIn,
+  onSignInGoogle,
   onCreateCampaign,
   onGoToFeed,
   onSwitchToAdvertiser,
@@ -125,15 +131,34 @@ export function AdvertiserDashboard({
           </p>
         </div>
 
-        {userRole !== 'advertiser' && (
-          <button
-            type="button"
-            onClick={onSwitchToAdvertiser}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#161922] hover:bg-[#1E222E] border border-[#F5C451]/40 text-xs font-semibold text-[#F5C451] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
-          >
-            Aktifkan Mode Pengiklan
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {!isCloudSynced ? (
+            <button
+              type="button"
+              onClick={onSignInGoogle}
+              disabled={isSigningIn}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-zinc-200 flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-55"
+            >
+              <LogIn size={15} className="text-[#22FF88]" />
+              <span>{isSigningIn ? 'Menghubungkan...' : 'Masuk Google (Sync Cloud)'}</span>
+            </button>
+          ) : (
+            <span className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0F1E17] border border-[#22FF88]/30 text-xs font-medium text-[#22FF88] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+              <Cloud size={15} />
+              <span>Cloud Aktif</span>
+            </span>
+          )}
+
+          {userRole !== 'advertiser' && (
+            <button
+              type="button"
+              onClick={onSwitchToAdvertiser}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#161922] hover:bg-[#1E222E] border border-[#F5C451]/40 text-xs font-semibold text-[#F5C451] transition-colors whitespace-nowrap shrink-0"
+            >
+              Aktifkan Mode Pengiklan
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Success Banner after campaign publish */}
@@ -200,6 +225,8 @@ export function AdvertiserDashboard({
                 id="ad-title"
                 type="text"
                 required
+                minLength={5}
+                maxLength={160}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Promo Kopi Susu Gula Aren Beli 1 Gratis 1"
@@ -214,6 +241,7 @@ export function AdvertiserDashboard({
               <input
                 id="ad-brand"
                 type="text"
+                maxLength={80}
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
                 placeholder="Nama usaha atau brand"
@@ -248,6 +276,7 @@ export function AdvertiserDashboard({
               id="ad-video-url"
               type="url"
               required
+              maxLength={500}
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
               placeholder="https://.../video.mp4"
@@ -342,6 +371,7 @@ export function AdvertiserDashboard({
             <textarea
               id="ad-desc"
               rows={2}
+              maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Jelaskan keunggulan produk atau promo singkat untuk penonton..."
@@ -357,6 +387,7 @@ export function AdvertiserDashboard({
               <input
                 id="ad-cta-label"
                 type="text"
+                maxLength={60}
                 value={ctaLabel}
                 onChange={(e) => setCtaLabel(e.target.value)}
                 placeholder="Beli Sekarang"
@@ -371,6 +402,7 @@ export function AdvertiserDashboard({
               <input
                 id="ad-cta-url"
                 type="url"
+                maxLength={500}
                 value={ctaUrl}
                 onChange={(e) => setCtaUrl(e.target.value)}
                 placeholder="https://tokoanda.com"
@@ -543,7 +575,9 @@ export function AdvertiserDashboard({
               <h2 className="font-display text-base font-bold text-white">
                 Kampanye Saya ({userCampaigns.length})
               </h2>
-              <span className="text-xs text-zinc-400">Tersimpan Lokal</span>
+              <span className="text-xs text-zinc-400">
+                {isCloudSynced ? 'Tersinkronisasi Cloud' : 'Tersimpan Lokal'}
+              </span>
             </div>
 
             {userCampaigns.length === 0 ? (

@@ -47,6 +47,7 @@ interface VideoSlideProps {
   isTabVisible: boolean;
   isBlockedByModal: boolean;
   justVerifiedVideoId: string | null;
+  skippedVerifySignal: { videoId: string; nonce: number } | null;
   balanceIdr: number;
   balancePulse: boolean;
   onToggleMute: () => void;
@@ -67,6 +68,7 @@ function VideoSlide({
   isTabVisible,
   isBlockedByModal,
   justVerifiedVideoId,
+  skippedVerifySignal,
   balanceIdr,
   balancePulse,
   onToggleMute,
@@ -85,32 +87,67 @@ function VideoSlide({
   const [videoError, setVideoError] = useState(false);
   const [progress, setProgress] = useState(isClaimed ? 100 : 0);
   const [showCoinBurst, setShowCoinBurst] = useState(false);
+  const progressRef = useRef(isClaimed ? 100 : 0);
   const hasTriggeredCompletionRef = useRef(isClaimed);
+  const coinBurstTimerRef = useRef<number | null>(null);
+  const resumeFlashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (coinBurstTimerRef.current) window.clearTimeout(coinBurstTimerRef.current);
+      if (resumeFlashTimerRef.current) window.clearTimeout(resumeFlashTimerRef.current);
+    };
+  }, []);
+
+  const triggerCoinBurst = useCallback(() => {
+    setShowCoinBurst(true);
+    if (coinBurstTimerRef.current) window.clearTimeout(coinBurstTimerRef.current);
+    coinBurstTimerRef.current = window.setTimeout(() => setShowCoinBurst(false), 2200);
+  }, []);
 
   useEffect(() => {
     hasTriggeredCompletionRef.current = isClaimed;
     if (isClaimed) {
+      progressRef.current = 100;
       setProgress(100);
     }
   }, [isClaimed]);
 
   useEffect(() => {
-    if (justVerifiedVideoId === video.id) {
-      setShowCoinBurst(true);
-      onTriggerBalancePulse();
-      const t = window.setTimeout(() => setShowCoinBurst(false), 2200);
-      return () => window.clearTimeout(t);
+    if (skippedVerifySignal?.videoId === video.id && !isClaimed) {
+      hasTriggeredCompletionRef.current = false;
+      progressRef.current = 0;
+      setProgress(0);
     }
-  }, [justVerifiedVideoId, video.id, onTriggerBalancePulse]);
+  }, [skippedVerifySignal, video.id, isClaimed]);
 
   useEffect(() => {
-    setUserPaused(false);
-    setVideoError(false);
-    setIsVideoPlaying(false);
+    if (justVerifiedVideoId === video.id) {
+      triggerCoinBurst();
+      onTriggerBalancePulse();
+    }
+  }, [justVerifiedVideoId, video.id, onTriggerBalancePulse, triggerCoinBurst]);
+
+  // Reset user pause state only when switching active slide
+  useEffect(() => {
+    if (!isActive) {
+      setIsVideoPlaying(false);
+      setUserPaused(false);
+    }
+  }, [isActive]);
+
+  useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
+    el.muted = isMuted;
+  }, [isMuted]);
 
-    if (isActive && isTabVisible && !isBlockedByModal) {
+  // Play or pause HTMLVideoElement cleanly without resetting userPaused/videoError
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || videoError) return;
+
+    if (isActive && !userPaused && isTabVisible && !isBlockedByModal) {
       const playPromise = el.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
@@ -120,23 +157,7 @@ function VideoSlide({
     } else {
       el.pause();
     }
-  }, [isActive, isTabVisible, isBlockedByModal]);
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.muted = isMuted;
-  }, [isMuted]);
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || !isActive) return;
-    if (userPaused || !isTabVisible || isBlockedByModal) {
-      el.pause();
-    } else {
-      el.play().catch(() => {});
-    }
-  }, [userPaused, isActive, isTabVisible, isBlockedByModal]);
+  }, [isActive, userPaused, isTabVisible, isBlockedByModal, videoError]);
 
   const effectivelyPaused = userPaused || !isTabVisible || isBlockedByModal;
   const canAdvanceTimer =
@@ -152,35 +173,33 @@ function VideoSlide({
     const increment = (stepMs / REWARD_DURATION_MS) * 100;
 
     const timer = window.setInterval(() => {
-      setProgress((prev) => {
-        if (hasTriggeredCompletionRef.current) return 100;
-        const next = prev + increment;
-        if (next >= 100) {
-          hasTriggeredCompletionRef.current = true;
-          const creditedNow = onCompleteWatch(video);
-          if (creditedNow) {
-            setShowCoinBurst(true);
-            onTriggerBalancePulse();
-            window.setTimeout(() => setShowCoinBurst(false), 2200);
-          }
-          return 100;
+      if (hasTriggeredCompletionRef.current) return;
+
+      const next = Math.min(100, progressRef.current + increment);
+      progressRef.current = next;
+      setProgress(next);
+
+      if (next >= 100) {
+        hasTriggeredCompletionRef.current = true;
+        const creditedNow = onCompleteWatch(video);
+        if (creditedNow) {
+          triggerCoinBurst();
+          onTriggerBalancePulse();
         }
-        return next;
-      });
+      }
     }, stepMs);
 
     return () => window.clearInterval(timer);
-  }, [canAdvanceTimer, video, onCompleteWatch, onTriggerBalancePulse]);
+  }, [canAdvanceTimer, video, onCompleteWatch, onTriggerBalancePulse, triggerCoinBurst]);
 
   const handleTogglePlay = () => {
-    setUserPaused((prev) => {
-      const nextPaused = !prev;
-      if (!nextPaused) {
-        setShowResumeFlash(true);
-        window.setTimeout(() => setShowResumeFlash(false), 500);
-      }
-      return nextPaused;
-    });
+    const nextPaused = !userPaused;
+    setUserPaused(nextPaused);
+    if (!nextPaused) {
+      setShowResumeFlash(true);
+      if (resumeFlashTimerRef.current) window.clearTimeout(resumeFlashTimerRef.current);
+      resumeFlashTimerRef.current = window.setTimeout(() => setShowResumeFlash(false), 500);
+    }
   };
 
   return (
@@ -319,7 +338,7 @@ function VideoSlide({
       </div>
 
       {/* Right Interaction Column: Like, Comments, Share, Pause/Play */}
-      <div className="absolute right-3 bottom-[calc(11.75rem+env(safe-area-inset-bottom))] lg:bottom-32 z-20 flex flex-col items-center gap-3.5">
+      <div className="absolute right-3 bottom-[calc(13rem+env(safe-area-inset-bottom))] lg:bottom-40 z-20 flex flex-col items-center gap-3">
         <button
           type="button"
           onClick={() => onToggleLike(video.id)}
@@ -465,6 +484,22 @@ export function VideoFeed({
   const [selectedBrandOption, setSelectedBrandOption] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [justVerifiedVideoId, setJustVerifiedVideoId] = useState<string | null>(null);
+  const [skippedVerifySignal, setSkippedVerifySignal] = useState<{
+    videoId: string;
+    nonce: number;
+  } | null>(null);
+
+  const toastTimerRef = useRef<number | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const verifiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+      if (verifiedTimerRef.current) window.clearTimeout(verifiedTimerRef.current);
+    };
+  }, []);
 
   const activeVideo = videos[activeIndex] || videos[0];
   const commentsVideo = videos.find((v) => v.id === commentsVideoId) || null;
@@ -478,17 +513,17 @@ export function VideoFeed({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
-  // Countdown timer for anti-cheat verification pop-up
+  // Stable countdown timer for anti-cheat verification pop-up
+  const isVerifyOpen = Boolean(verifyVideo);
   useEffect(() => {
-    if (!verifyVideo) return;
-    if (verifySecondsLeft <= 0) return;
+    if (!isVerifyOpen) return;
 
     const interval = window.setInterval(() => {
-      setVerifySecondsLeft((s) => Math.max(0, s - 1));
+      setVerifySecondsLeft((s) => (s > 0 ? s - 1 : 0));
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [verifyVideo, verifySecondsLeft]);
+  }, [isVerifyOpen]);
 
   const verifyOptions = useMemo(() => {
     if (!verifyVideo) return [];
@@ -505,7 +540,6 @@ export function VideoFeed({
     }
 
     const list = [verifyVideo.brandName, ...distractors];
-    // Deterministic ordering based on video id char code sum
     const seed = verifyVideo.id
       .split('')
       .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
@@ -515,14 +549,16 @@ export function VideoFeed({
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
-    window.setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
     }, 2800);
   }, []);
 
   const triggerBalancePulse = useCallback(() => {
     setBalancePulse(true);
-    window.setTimeout(() => setBalancePulse(false), 1400);
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => setBalancePulse(false), 1400);
   }, []);
 
   const handleCompleteWatch = useCallback(
@@ -561,7 +597,15 @@ export function VideoFeed({
     if (gained > 0) {
       setJustVerifiedVideoId(verifyVideo.id);
       showToast(`Verifikasi berhasil! +${formatRupiah(gained)} masuk ke saldo.`);
-      window.setTimeout(() => setJustVerifiedVideoId(null), 2400);
+      if (verifiedTimerRef.current) window.clearTimeout(verifiedTimerRef.current);
+      verifiedTimerRef.current = window.setTimeout(() => setJustVerifiedVideoId(null), 2400);
+    }
+    setVerifyVideo(null);
+  };
+
+  const handleSkipVerification = () => {
+    if (verifyVideo) {
+      setSkippedVerifySignal({ videoId: verifyVideo.id, nonce: Date.now() });
     }
     setVerifyVideo(null);
   };
@@ -647,6 +691,7 @@ export function VideoFeed({
               isTabVisible={isTabVisible}
               isBlockedByModal={isModalOpen}
               justVerifiedVideoId={justVerifiedVideoId}
+              skippedVerifySignal={skippedVerifySignal}
               balanceIdr={balanceIdr}
               balancePulse={balancePulse}
               onToggleMute={() => setIsMuted((m) => !m)}
@@ -912,7 +957,7 @@ export function VideoFeed({
 
               <button
                 type="button"
-                onClick={() => setVerifyVideo(null)}
+                onClick={handleSkipVerification}
                 className="w-full min-h-[40px] text-xs font-medium text-zinc-400 hover:text-zinc-200"
               >
                 Lewati (Hadiah Tidak Masuk)

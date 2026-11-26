@@ -39,6 +39,7 @@ export function ProfileView({
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState(profile.name);
   const [usernameInput, setUsernameInput] = useState(profile.username);
+  const [editError, setEditError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const initials = profile.name
@@ -50,7 +51,18 @@ export function ProfileView({
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    onUpdateProfile(nameInput, usernameInput);
+    const cleanName = nameInput.trim();
+    const cleanUser = usernameInput.trim().replace(/^@+/, '');
+    if (cleanName.length < 2) {
+      setEditError('Nama lengkap minimal 2 karakter.');
+      return;
+    }
+    if (cleanUser.length < 3) {
+      setEditError('Username minimal 3 karakter.');
+      return;
+    }
+    setEditError(null);
+    onUpdateProfile(cleanName, cleanUser);
     setEditing(false);
   };
 
@@ -145,7 +157,14 @@ export function ProfileView({
                 className="w-full min-h-[44px] rounded-xl bg-[#090A0D] border border-white/15 px-3.5 text-sm text-white focus:outline-none focus:border-[#22FF88]"
               />
             </div>
-            <div className="sm:col-span-2 flex justify-end">
+            <div className="sm:col-span-2 flex items-center justify-between gap-3">
+              {editError ? (
+                <p role="alert" className="text-xs text-red-300 font-medium">
+                  {editError}
+                </p>
+              ) : (
+                <span />
+              )}
               <button
                 type="submit"
                 className="min-h-[44px] px-5 py-2 rounded-xl bg-[#22FF88] text-[#070709] text-xs font-bold flex items-center gap-1.5 hover:brightness-105"

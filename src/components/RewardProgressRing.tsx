@@ -1,4 +1,5 @@
 import { Check, Coins } from 'lucide-react';
+import { useId } from 'react';
 import { formatRupiah } from '../utils/format';
 
 interface RewardProgressRingProps {
@@ -16,6 +17,7 @@ export function RewardProgressRing({
   isPaused,
   showCoinBurst,
 }: RewardProgressRingProps) {
+  const gradientId = useId();
   const size = 58;
   const strokeWidth = 4;
   const radius = (size - strokeWidth) / 2;
@@ -55,7 +57,7 @@ export function RewardProgressRing({
             aria-hidden="true"
           >
             <defs>
-              <linearGradient id="moneyShowRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#F5C451" />
                 <stop offset="100%" stopColor="#22FF88" />
               </linearGradient>
@@ -73,7 +75,7 @@ export function RewardProgressRing({
               cy={size / 2}
               r={radius}
               fill="none"
-              stroke={isClaimed ? '#22FF88' : 'url(#moneyShowRingGrad)'}
+              stroke={isClaimed ? '#22FF88' : `url(#${gradientId})`}
               strokeWidth={strokeWidth}
               strokeLinecap="round"
               strokeDasharray={circumference}

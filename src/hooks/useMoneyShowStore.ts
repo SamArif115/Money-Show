@@ -76,7 +76,14 @@ export function useMoneyShowStore() {
 
   const claimVideoReward = useCallback(
     (videoId: string, resetStreak = false): number => {
-      let earnedAmount = 0;
+      if (state.claimedVideoIds.includes(videoId)) {
+        return 0;
+      }
+      const currentTarget = state.videos.find((v) => v.id === videoId);
+      if (!currentTarget) return 0;
+
+      const earnedAmount = currentTarget.rewardPerViewIdr;
+      const now = Date.now();
 
       setState((prev) => {
         if (prev.claimedVideoIds.includes(videoId)) {
@@ -85,22 +92,20 @@ export function useMoneyShowStore() {
         const targetVideo = prev.videos.find((v) => v.id === videoId);
         if (!targetVideo) return prev;
 
-        earnedAmount = targetVideo.rewardPerViewIdr;
-        const now = Date.now();
-
+        const reward = targetVideo.rewardPerViewIdr;
         const updatedVideos = prev.videos.map((v) => {
           if (v.id !== videoId) return v;
           return {
             ...v,
             viewsCount: v.viewsCount + 1,
-            remainingBudgetIdr: Math.max(0, v.remainingBudgetIdr - earnedAmount),
+            remainingBudgetIdr: Math.max(0, v.remainingBudgetIdr - reward),
           };
         });
 
         return {
           ...prev,
-          balanceIdr: prev.balanceIdr + earnedAmount,
-          totalEarnedIdr: prev.totalEarnedIdr + earnedAmount,
+          balanceIdr: prev.balanceIdr + reward,
+          totalEarnedIdr: prev.totalEarnedIdr + reward,
           totalVideosWatched: prev.totalVideosWatched + 1,
           watchStreakCount: resetStreak ? 0 : prev.watchStreakCount + 1,
           claimedVideoIds: [...prev.claimedVideoIds, videoId],
@@ -111,7 +116,7 @@ export function useMoneyShowStore() {
               videoId: targetVideo.id,
               videoTitle: targetVideo.title,
               brandName: targetVideo.brandName,
-              amountIdr: earnedAmount,
+              amountIdr: reward,
               watchedAt: now,
             },
             ...prev.earningHistory,
@@ -121,7 +126,7 @@ export function useMoneyShowStore() {
 
       return earnedAmount;
     },
-    []
+    [state.claimedVideoIds, state.videos]
   );
 
   const toggleLike = useCallback((videoId: string) => {
@@ -234,27 +239,18 @@ export function useMoneyShowStore() {
           message: `Masukkan nomor ${provider} yang valid (minimal 8 digit).`,
         };
       }
+      if (amountIdr > state.balanceIdr) {
+        return {
+          ok: false,
+          message: 'Saldo Anda belum mencukupi untuk nominal penarikan ini.',
+        };
+      }
 
-      let result: { ok: boolean; message: string } = {
-        ok: false,
-        message: 'Saldo tidak mencukupi.',
-      };
-
+      const now = Date.now();
       setState((prev) => {
         if (amountIdr > prev.balanceIdr) {
-          result = {
-            ok: false,
-            message: 'Saldo Anda belum mencukupi untuk nominal penarikan ini.',
-          };
           return prev;
         }
-
-        const now = Date.now();
-        result = {
-          ok: true,
-          message: `Penarikan ${amountIdr.toLocaleString('id-ID')} ke ${provider} berhasil diproses.`,
-        };
-
         return {
           ...prev,
           balanceIdr: prev.balanceIdr - amountIdr,
@@ -273,9 +269,12 @@ export function useMoneyShowStore() {
         };
       });
 
-      return result;
+      return {
+        ok: true,
+        message: `Penarikan Rp ${amountIdr.toLocaleString('id-ID')} ke ${provider} berhasil diproses.`,
+      };
     },
-    []
+    [state.balanceIdr]
   );
 
   const switchRole = useCallback((role: UserRole) => {

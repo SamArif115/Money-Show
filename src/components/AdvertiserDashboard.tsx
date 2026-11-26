@@ -596,8 +596,8 @@ export function AdvertiserDashboard({
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#F5C451] to-[#22FF88]"
-                            style={{ width: `${Math.max(2, pct)}%` }}
+                            className="h-full rounded-full bg-gradient-to-r from-[#F5C451] to-[#22FF88] transition-all duration-300"
+                            style={{ width: `${pct === 0 ? 0 : Math.max(3, pct)}%` }}
                           />
                         </div>
                       </div>

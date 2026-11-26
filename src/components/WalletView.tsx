@@ -220,9 +220,12 @@ export function WalletView({
             <input
               id="ewallet-phone"
               type="tel"
+              inputMode="numeric"
               required
+              minLength={9}
+              maxLength={15}
               value={accountNumber}
-              onChange={(e) => setAccountNumber(e.target.value)}
+              onChange={(e) => setAccountNumber(e.target.value.replace(/[^0-9]/g, ''))}
               placeholder="08xxxxxxxxxx"
               className="w-full min-h-[46px] rounded-xl bg-[#090A0D] border border-white/15 px-3.5 font-mono text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#22FF88]"
             />
